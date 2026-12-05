@@ -1,87 +1,126 @@
-# Proofstrike 3D War Room
+# ProofStrike — Autonomous Team of AI Problem-Solvers (Clash of Clans AI War Room)
 
-**An Evidence-Driven Multi-Agent AI System for Clash of Clans.** *Seven Specialists. One Verified Strategy.*
+**A multi-agent AI War Room where specialized agents scout bases, debate battle tactics, verify upgrades, and guide live
+Clash of Clans play.**
 
 > **This material is unofficial and is not endorsed by Supercell.**
 
-[![CI](https://github.com/priyadharshini532007-dev/ProofStrike_3d_WarRoom/actions/workflows/ci.yml/badge.svg)](https://github.com/priyadharshini532007-dev/ProofStrike_3d_WarRoom/actions/workflows/ci.yml)
+[![CI](https://github.com/priyadharshini532007-dev/ProofStrike-/actions/workflows/ci.yml/badge.svg)](https://github.com/priyadharshini532007-dev/ProofStrike-/actions/workflows/ci.yml)
 
-**At a glance** (every number is from a command in this repository; CI runs them all on every push)
+## The problem
 
-| Area | What is enforced |
-|---|---|
-| Tests | 221 backend tests (pytest, coverage gate 98 %, last full run 98.58 %), 148 frontend tests (Vitest, gate 98 %), 13 browser tests (Playwright, Chromium, against the production build) |
-| Code quality | ruff with bug, security (Bandit rules), complexity (at most 15 per function) and docstring rules; ESLint with React and jsx-a11y rules; TypeScript `strict` |
-| Security | strict Content-Security-Policy (no eval, no inline script), Origin check on writes, SameSite=Strict HttpOnly sessions that can be revoked, scrypt passphrases, owner-only reads, rate limits, Host allow-list, magic-byte upload checks; `pip-audit` and `npm audit` clean; no secret in the git history |
-| Accessibility | axe-core WCAG 2.2 A/AA scan with colour contrast on every page in a real browser, keyboard-only sign-in, visible focus, a title and `main` landmark per page, reflow at 320 px, forced-colours and more-contrast modes, reduced motion, 2D fallback for the 3D views |
-| Honesty | unknown rules stay "unknown", trap zones are always "inferred", no win is promised, no game login is ever asked for |
+Playing Clash of Clans well means mastering **two different games at once**:
 
-## 1. What it is
-A read-only, local assistant that analyses an enemy base screenshot, plans an attack, challenges and verifies that plan,
-and plans your own village upgrades. It never touches the game and never promises a victory.
+1. **Live tactical execution** in raids and Clan Wars: reading enemy layouts, funneling troops, timing spells and hero
+   abilities.
+2. **Long-term resource management** between battles: juggling Builders, Laboratory timers, hero upgrades and storage
+   caps.
 
-## 2. The problem
-War planning mixes reading a base, guessing hidden traps, choosing an army, timing it and keeping builders busy. A single
-chatbot answers all of that confidently with nothing to check it against.
+A single AI chatbot cannot safely handle both. It hallucinates bad pathing on a war base, forgets your real troop levels,
+or tells you to put your Archer Queen into a 7-day upgrade right before Clan War League.
 
-## 3. The solution
-Seven specialists run in a fixed order. Statements are typed claims citing numbered facts; plain code recomputes them;
-unsupported ones are rejected; every step is written to a hash-chained ledger first.
+## Our answer: a coordinated team of specialized agents
 
-### How each part of the problem is met
-| Need | How Proofstrike meets it | Code | Checked by |
+ProofStrike is a **War Room of specialized AI agents** that **analyze, debate and verify** the best course of action for
+both live battles and everyday village progression. No agent's statement reaches the player until code has re-checked
+it against cited evidence.
+
+| Agent in the problem statement | ProofStrike agent | Module | What it does |
 |---|---|---|---|
-| Read an enemy base from a screenshot or video | redaction, YOLO detector, automatic 44 x 44 grid fit (two taps as fallback), multi-frame tracks | `vision/`, `agents/scout.py` | `test_scout.py`, `test_grid.py`, `test_redact.py`, `test_video.py`, `test_track.py`, `eval/results/grid_fit.json` |
-| Guess hidden traps without pretending | geometric inference, every zone labelled `inferred` with its evidence | `agents/trapper.py` | `test_seven_agents.py`, `strategy.test.tsx` |
-| Choose an attack | eight candidates simulated in the game model, ranked by a calibrated estimator, army and spell limits checked | `agents/strategy.py`, `sim/` | `test_engine.py`, `eval/results/estimator_calibration.json` |
-| Time the attack | phased timeline with dependencies, checked and replannable | `agents/timing.py` | `test_seven_agents.py`, `strategy.test.tsx` |
-| Challenge the plan | objections backed by rule recomputation or path tracing; one bounded revision | `agents/critic.py`, `sim/pathcheck.py` | `test_critic.py`, `test_pathing.py` |
-| Only verified statements reach the player | typed claims recomputed by code, independent second-model vote, four verdict states | `core/gate.py`, `core/templates.py`, `agents/reviewer.py`, `agents/verifier.py` | `test_gate.py`, `test_templates.py`, `test_reviewer.py`, `test_verifier.py`, `eval/planted_test.py` (20 of 20 false claims caught) |
-| Prove what was decided | append-only SHA-256 ledger, receipts that re-verify, chain check in the browser | `core/ledger.py`, `core/receipt.py`, `frontend/src/ledger/` | `test_ledger.py`, `test_ledger_threads.py`, `verifyChain.test.ts` |
-| Plan village upgrades around war days | CP-SAT schedule with prerequisites, deadlines, storage caps, hero war windows; GUARDIAN re-check | `agents/economy.py`, `agents/build_solver.py` | `test_village_callouts.py`, `village.callouts.test.tsx` |
-| Stay safe and within the game's terms | read-only, no automation or memory reading, no Supercell login, disclaimer everywhere | `tools/forbidden_scan.py`, `SECURITY.md` | `forbidden_scan` in CI |
-| Usable by everyone | keyboard, screen-reader announcements, 2D mode, contrast, reflow | `frontend/src/ui/a11y.tsx`, `ACCESSIBILITY.md` | `a11y.components.test.tsx`, `axe.test.tsx`, `frontend/e2e/a11y.spec.ts` |
+| **Scout Agent** | ARCHER (Scout) | `agents/scout.py`, `vision/` | Maps the enemy war base from a screenshot or video: Scattershots, Infernos, Air Defenses, Clan Castle and every detected building, placed on the 44 x 44 tile grid |
+| *(supports the Critic)* | MINER (Trap Prediction) | `agents/trapper.py` | Infers likely trap zones from base geometry; always labelled `inferred`, never stated as fact |
+| **Battle Tactician Agent** | GRAND WARDEN (Strategy) | `agents/tactician.py`, `agents/strategy.py` | Proposes the army composition, funneling entry and objectives, checked against army and spell limits and your real troop levels |
+| *(spell and hero timing)* | CLOCKTOWER (Timing) | `agents/timing.py` | Turns the plan into a phased timeline: funnel, main push, spell drops, hero abilities; replannable |
+| **Critic Agent** | HEADHUNTER (Critic) | `agents/critic.py`, `sim/pathcheck.py` | Double-checks the plan for trap zones and pathing traps by tracing troop paths, raises objections and forces one bounded revision |
+| **Upgrade & Economy Agent** | Economy planner | `agents/economy.py`, `agents/build_solver.py` | Reads the village state (Builders, Laboratory, heroes, resources, storage caps), checks the Clan War schedule and builds a prioritized upgrade schedule |
+| **Chief Reviewer Agent** | GUARDIAN (Rules) | `agents/reviewer.py`, `core/gate.py`, `agents/verifier.py` | Verifies every claim and every upgrade plan before the player sees it: deterministic rule gate plus an independent second-model vote |
+| *(audit trail)* | SCRIBE (Ledger) | `core/ledger.py`, `core/receipt.py` | Records every decision in a tamper-evident SHA-256 hash chain, with receipts the player can re-verify |
 
-The full register is `governance/requirements.json` (163 requirements: 95 verified, 42 implemented, 4 in progress,
-4 blocked on external data or keys, 18 not started), checked by `tools/req_audit.py`.
-
-## 4. The seven agents
-| # | Agent | Key | Module | Output event | Method |
-|---|---|---|---|---|---|
-| 1 | ARCHER (Scout) | `scout` | `agents/scout.py` | `scout.detection_done` | detector + grid fit |
-| 2 | MINER (Trap Prediction) | `trapper` | `agents/trapper.py` | `trap.zones` | geometric heuristic; always `inferred` |
-| 3 | GRAND WARDEN (Strategy) | `tactician` | `agents/tactician.py`, `agents/strategy.py` | `tactician.claim`, `strategy.candidates` | typed claims (model); army, funnel, objectives, trade-off (code) |
-| 4 | CLOCKTOWER (Timing) | `timing` | `agents/timing.py` | `timing.plan` | ordered phases with dependencies; replanning |
-| 5 | HEADHUNTER (Critic) | `critic` | `agents/critic.py` | `critic.objection`, `strategy.critique` | rule recompute, path trace, five plan risks |
-| 6 | GUARDIAN (Rules) | `reviewer` | `agents/reviewer.py`, `core/gate.py` | `gate.verdict`, `strategy.decision` | deterministic gate, second-provider vote, plan check |
-| 7 | SCRIBE (Ledger) | `ledger` | `core/ledger.py`, `core/receipt.py` | `receipt.ready`, `ledger.verify` | append-only SHA-256 chain, receipts |
-
-The event keys predate the seven display names and are kept so that old ledgers and recorded runs stay readable.
-Contracts: `contracts/events.schema.json`, validated on both sides. A failed model step is reported as
-`failed_safely`; the run continues with what it has.
+The agents **debate**: the Battle Tactician proposes, the Critic objects with evidence, the Tactician revises once, and
+the Chief Reviewer decides. Every verdict is one of `VERIFIED`, `REJECTED`, `NEEDS_REVIEW` or `INSUFFICIENT_EVIDENCE`.
 
 ```mermaid
 flowchart LR
-  A[ARCHER] --> M[MINER] --> W[GRAND WARDEN] --> C[CLOCKTOWER] --> H[HEADHUNTER] --> G[GUARDIAN] --> S[SCRIBE]
-  H -. "one bounded revision" .-> W
+  S[Scout] --> T[Trap Prediction] --> B[Battle Tactician] --> C[Timing] --> K[Critic] --> R[Chief Reviewer] --> L[Ledger]
+  K -. "objection: one bounded revision" .-> B
+  E[Upgrade & Economy] --> R
 ```
 
-## 5. Attack Mode
-Upload a PNG, JPG or video and pick the enemy Town Hall level. Output: detections with confidence, a base map, inferred
-trap zones, army and funnel, objectives and trade-off, a deployment timeline you can replan, objections and plan risks,
-verdicts, cited evidence and a receipt. If the grid cannot be found, tap its top and right corners.
+## Scenario 1: During battle and war prep (Attack Mode)
 
-## 6. Build Mode
-`#/village`: builders, Laboratory, heroes, war days, prerequisites, "needed by" hours, resources and storage caps.
-`agents/economy.py`: typed or official-API timers, builders, Laboratory, war windows, prerequisites, deadlines, storage
-caps. The schedule is solved with OR-Tools CP-SAT (`agents/build_solver.py`): one optional interval per upgrade and
-builder, no overlap per builder, prerequisites, heroes home for war days, and lexicographic objectives (missed
-deadlines, then priority-weighted finish times, then the last finish), with a fixed seed and one worker so the same
-village always gets the same plan. CP-SAT replaces the greedy plan only when it is strictly better; without OR-Tools,
-up to 6 upgrades every valid order is tried and longer queues use priority order with gap filling. GUARDIAN re-checks
-the hard rules on whatever plan is chosen.
+1. **The player feeds an enemy war base into the War Room**: upload a screenshot or a recorded video of the base and
+   pick the enemy Town Hall level (`POST /api/runs`). Names and chat are blurred first (`vision/redact.py`); video is
+   read frame by frame with tracking across frames (`vision/video.py`, `vision/track.py`).
+2. **The Scout Agent maps out key threats**: a YOLO detector finds Scattershots, Infernos, Air Defenses, the Clan Castle
+   and other buildings, and an automatic grid fit places them on tiles (`agents/scout.py`, `vision/grid.py`). Each
+   detection becomes a numbered, cited fact with its confidence.
+3. **The Battle Tactician Agent proposes the attack**: eight candidate attacks are simulated in the game model
+   (`sim/`), ranked by a calibrated estimator, and the best one is presented with army composition, funneling entry,
+   objectives and trade-offs (`agents/strategy.py`). The Timing agent then lays out spell timings and hero-ability
+   moments (`agents/timing.py`).
+4. **The Critic Agent double-checks for trap zones and pathing traps**: it re-traces troop paths against the inferred
+   trap zones and the defenses' ranges, recomputes the rules behind each claim, and lists the plan's risks
+   (`agents/critic.py`, `sim/pathcheck.py`). A serious objection sends the plan back for one revision.
+5. **The Chief Reviewer verifies**: only claims that code can recompute from the cited facts are marked `VERIFIED`
+   (`core/gate.py`); model-written claims also need a vote from a second, different AI provider (`agents/verifier.py`).
+6. **The player gets an annotated attack blueprint and live raid callouts**: a 3D or 2D base map with threats, trap
+   zones, funnel and deployment path; a timeline that can be replanned; and a verified callout script played step by
+   step during the raid (`GET /api/runs/{id}/callouts`, `frontend/src/ui/LiveCallouts.tsx`). Every statement links to
+   its evidence and a receipt.
 
-## 7. Technical architecture
+**How this answers "hallucinated pathing" and "forgotten troop levels":** troop paths are traced by code, not guessed
+by a model; troop, spell, hero and equipment levels come from the official Clash of Clans API or are typed by the player
+and stored as cited facts (`sources/account.py`), so the plan can never assume levels the player does not have.
+
+## Scenario 2: During normal village time (Build Mode)
+
+1. **The Upgrade & Economy Agent pulls the village state**: Builders (hours until each is free), the Laboratory, heroes,
+   resources and storage caps, typed by the player or read from the official API (`#/village`,
+   `POST /api/village/plan`).
+2. **It spots idle time**: an idle Laboratory or Builders finishing in 3 hours are scheduled straight away; the plan
+   reports idle Builder and Laboratory hours so nothing sits unused (`agents/economy.py: metrics`).
+3. **It checks the upcoming Clan War schedule**: war windows come from the current war's battle day in the official API
+   or are typed in (`app/village_api.py: war_windows`). A hero upgrade that would overlap a war window is moved to start
+   after it, with the reason shown, for example *"moved from 2 h to 50 h so the hero is home for war day"*.
+   **This is exactly the "Archer Queen down before Clan War League" mistake, prevented by a hard rule, not by a hint.**
+4. **It builds a prioritized upgrade schedule**: OR-Tools CP-SAT solves the schedule with prerequisites, deadlines,
+   storage caps and priorities, minimizing missed deadlines first, then weighted finish times
+   (`agents/build_solver.py`). It also shows what a naive "ignore the war" plan would have done, for comparison.
+5. **The Chief Reviewer verifies and presents it**: GUARDIAN re-checks the hard rules independently (heroes home for every war window, no
+   double-booked Builder or Laboratory, prerequisites finished first, every upgrade scheduled once) before the plan is
+   shown to the player. Resource shortfalls against what is on hand are reported, not guessed.
+
+## Requirement coverage at a glance
+
+| Problem statement asks for | Status | Where |
+|---|---|---|
+| Multi-agent War Room with specialized agents | Done: seven pipeline agents plus the Upgrade & Economy agent | `agents/`, `agents/loop.py` |
+| Scout enemy base from screenshot or stream | Done for screenshots and recorded video; not a real-time screen capture | `agents/scout.py`, `vision/video.py` |
+| Map Scattershots, Infernos, Air Defenses, Clan Castle range | Done | `agents/scout.py`, `rules/rules_pack.yaml` |
+| Army composition, funneling entry, spell timings | Done | `agents/strategy.py`, `agents/timing.py` |
+| Hero ability timing | Done | `agents/timing.py`, `agents/attack_flow.py` |
+| Critic checks trap zones and pathing traps | Done | `agents/critic.py`, `agents/trapper.py`, `sim/pathcheck.py` |
+| Agents debate | Done: objection and one bounded revision | `agents/loop.py`, `agents/critic.py` |
+| Annotated attack blueprint | Done: 3D War Room and 2D map | `frontend/src/three/`, `frontend/src/fallback/Blueprint2D.tsx` |
+| Live raid callouts | Done: verified callout script played during the raid | `app/strategy_api.py`, `frontend/src/ui/LiveCallouts.tsx` |
+| Use the player's real troop levels | Done: official API or typed levels as cited facts | `sources/account.py` |
+| Idle Laboratory and Builders | Done | `agents/economy.py` |
+| Clan War schedule protects heroes | Done: hard rule | `agents/economy.py`, `app/village_api.py` |
+| Storage caps | Done | `agents/economy.py` |
+| Prioritized upgrade schedule | Done: CP-SAT solver | `agents/build_solver.py` |
+| Chief Reviewer verifies before presenting | Done | `agents/reviewer.py`, `core/gate.py` |
+| Hero Hall, Blacksmith and magic items | Not modelled yet: hero equipment levels are read, but Blacksmith upgrades and magic items are not scheduled | Roadmap |
+
+**Results:** 20 of 20 planted false claims caught by the Chief Reviewer's gate (`eval/planted_test.py`); detector
+mAP50 0.974 (on the training villages, not new bases); automatic grid fit on 36 of 37 held-out screenshots; 221
+backend and 148 frontend tests with a 98 % coverage gate. Details: [docs/DATASET_AND_PERFORMANCE.md](docs/DATASET_AND_PERFORMANCE.md).
+
+## Safe by design
+
+Read-only: ProofStrike never taps, automates, overlays or reads game memory, never asks for a game login, and never
+promises a win. Unknown rules stay "unknown"; trap zones are always "inferred".
+
+## Technical architecture
 ```mermaid
 flowchart LR
   UI["React + React Three Fiber<br/>3D war room, 2D fallback"] -- "REST /api" --> API["FastAPI (app/)"]
@@ -94,31 +133,31 @@ flowchart LR
   LOOP --> LEDGER[("Proof Ledger<br/>JSONL hash chain + SQLite")]
 ```
 
-## 8. AI and vision pipeline
+## AI and vision pipeline
 Names and chat are blurred, a YOLO11n detector finds buildings, a grid fit places them on 44x44 tiles. The model router
 uses Groq, Gemini or a local Ollama, with retries, backoff, reply validation, a cache and usage counts. Without keys the
 run still completes from the deterministic parts. The verifier must be a different provider from the proposer.
 
-## 9. Evidence verification
+## Evidence verification
 `VERIFIED`, `REJECTED`, `NEEDS_REVIEW`, `INSUFFICIENT_EVIDENCE` (`core/gate.py: status_of`). Evidence that is missing
 strikes a claim; stale (account facts older than 7 days, or another screenshot) or contradictory (overlapping buildings
 of different classes) evidence downgrades it. `confidence` is the weakest detector confidence the verdict rests on.
 
-## 10. Proof Ledger
+## Proof Ledger
 Append-only JSONL, each line carrying the SHA-256 of the one before, mirrored in SQLite, re-verifiable in the browser.
 That the record was not changed after it was written. Not that the facts were true or the recorder honest.
 
 Earlier design notes: `docs/engineering/`.
 
-## 11. 3D war room
+## 3D war room
 Seven stations that react only to real backend events; a 2D mode (`?mode=2d`) with a map and fact table. The MINER and
 CLOCKTOWER stations are simpler procedural shapes.
 
-## 12. Stack
+## Stack
 Python 3.13, FastAPI, Pydantic, SQLite, OpenCV, Ultralytics; React 19, TypeScript, Vite, React Three Fiber; Node for the
 shared game engine; Blender for the original models.
 
-## 13. Installation
+## Installation
 ```powershell
 pip install -r requirements.txt
 ```
@@ -126,7 +165,7 @@ pip install -r requirements.txt
 npm --prefix frontend ci
 ```
 
-## 14. Environment configuration
+## Environment configuration
 ```powershell
 copy .env.example .env
 ```
@@ -134,7 +173,7 @@ All keys are optional: `TACTICIAN_*`, `VERIFIER_*`, `VISION_*`, `COC_API_TOKEN`,
 `LLM_MAX_RETRIES`, `PROOFSTRIKE_ALLOWED_HOSTS`. Never commit `.env`. The detector needs `models/detector.pt`
 (not committed).
 
-## 15. Running
+## Running
 ```powershell
 python -m uvicorn app.main:app --port 8000
 ```
@@ -144,7 +183,7 @@ npm --prefix frontend run dev
 Open http://localhost:5173 and create a local profile: a name and a passphrase of at least 8 characters for this app
 only. Never use your game password; Proofstrike never asks for a game login.
 
-## 16. API
+## API
 Interactive reference: http://localhost:8000/docs while the backend runs.
 
 | Route | Purpose |
@@ -159,7 +198,7 @@ Interactive reference: http://localhost:8000/docs while the backend runs.
 | `GET/POST /api/worlds...` | simulation worlds |
 | `POST /api/ledger/verify`, `GET /api/ledger/lines` | verify the chain |
 
-## 17. Tests and tools
+## Tests and tools
 - Tests: `python -m pytest tests_py -q` and `npm --prefix frontend test`
 - Lint: `ruff check .` (errors, security rules, complexity at most 15 per function) and `npm --prefix frontend run lint`
   (TypeScript, React hooks, accessibility rules)
@@ -192,7 +231,7 @@ Interactive reference: http://localhost:8000/docs while the backend runs.
 - 3D build: `blender -b --factory-startup -P blender/run_all.py -- --stage w9`
 - GLB checks: `node tools/glb_check.mjs`
 
-## 18. Security
+## Security
 [SECURITY.md](SECURITY.md) and [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md). Passphrase sign-in per profile (scrypt,
 throttled), sessions that end everywhere on sign-out, owner-only reads with redacted ledger lines for other profiles,
 upload and Host checks, an Origin check on every state-changing request, rate limits, security headers (CSP,
@@ -200,19 +239,19 @@ COOP/CORP, HSTS over HTTPS), and a strict Content-Security-Policy on the built p
 build time, so the page runs without eval. `pip-audit`, `npm audit` and the Bandit rules (ruff `S`) run in CI. Meant
 for localhost; not reviewed by a third party.
 
-## 19. Accessibility
+## Accessibility
 [ACCESSIBILITY.md](ACCESSIBILITY.md): 2D mode, keyboard support, live announcements, reduced motion, forced-colours
 and more-contrast modes, a title and `main` landmark per page, reflow at 320 px. Checked automatically in a real browser
 (axe-core WCAG 2.2 A/AA rules with colour contrast on every page, keyboard-only sign-in, focus visibility). Full WCAG
 2.2 AA conformance is not claimed: no screen-reader session has been recorded yet.
 
-## 20. Evaluation results
+## Evaluation results
 Detector on 13 test images: precision 0.97, recall 0.934, mAP50 0.974, mAP50-95 0.797 (960 px weights; the test images
 show the same villages as the training images, so this is not a measure on new bases). Planted false claims: 20 of 20
 caught by the gate. Full tables and timings: [docs/DATASET_AND_PERFORMANCE.md](docs/DATASET_AND_PERFORMANCE.md).
 Final scorecard: [docs/FINAL_ENGINEERING_REPORT.md](docs/FINAL_ENGINEERING_REPORT.md).
 
-## 21. Limitations
+## Limitations
 - Weak detector; no Archer Towers or Walls. The automatic grid fit passes on 36 of 37 held-out screenshots with the
   detector's boxes (`eval/results/grid_fit.json`); the rest need two corner taps. Tile accuracy against hand-placed
   positions is not measured (the dataset has none).
@@ -225,11 +264,11 @@ Final scorecard: [docs/FINAL_ENGINEERING_REPORT.md](docs/FINAL_ENGINEERING_REPOR
 - Local passphrases only (no multi-factor sign-in); not production ready.
 - Read-only: never taps, automates, overlays or reads game memory.
 
-## 22. Roadmap
+## Roadmap
 Label Archer Towers and Walls and more Town Hall levels; grid positions in the labels to measure tile accuracy;
 sourced upgrade data; calibrate trap and strategy estimates on real battle outcomes; a screen-reader audit.
 
-## 23. Screenshots and demo
+## Screenshots and demo
 Renders of the original 3D room are in [art/renders](art/renders/final_overview_01.png). For a demo without a backend
 model, choose "watch a recorded run" on the home page (labelled REPLAY; recorded before the seven-agent change).
 
