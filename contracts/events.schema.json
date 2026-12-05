@@ -1,0 +1,1939 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proofstrike.local/contracts/events.schema.json",
+  "title": "Proofstrike event envelope",
+  "description": "Every event the backend broadcasts (app/events.py:emit) and the frontend reduces (frontend/src/state/warroom.ts). In: produced by backend agents after a ledger write. Out: validated by app/events.py, tests_py/test_events_schema.py, frontend/src/events/schema.ts. Dev fixtures in fixtures/dev must validate against this same schema.",
+  "type": "object",
+  "required": [
+    "v",
+    "seq",
+    "run_id",
+    "ts",
+    "type",
+    "agent",
+    "payload",
+    "ledger_seq",
+    "ledger_hash"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^(R|DEV)-[0-9]{8}-[0-9]{4}$"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "type": {
+      "enum": [
+        "run.started",
+        "agent.started",
+        "agent.progress",
+        "scout.detection_done",
+        "scout.correction",
+        "grid.ranges_ready",
+        "facts.recorded",
+        "tactician.claim",
+        "critic.objection",
+        "verifier.vote",
+        "gate.verdict",
+        "plan.reviewed",
+        "ledger.appended",
+        "receipt.ready",
+        "ledger.verify",
+        "agent.done",
+        "run.error",
+        "run.finished",
+        "human.approval",
+        "pipeline.stage",
+        "agent.message",
+        "agent.tool",
+        "scout.tracks",
+        "strategy.candidates",
+        "strategy.decision",
+        "simulation.result",
+        "outcome.recorded",
+        "trap.zones",
+        "timing.plan",
+        "strategy.critique"
+      ]
+    },
+    "agent": {
+      "enum": [
+        "scout",
+        "tactician",
+        "critic",
+        "reviewer",
+        "ledger",
+        "trapper",
+        "timing",
+        "system"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    },
+    "ledger_seq": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "ledger_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "agent.started",
+              "agent.progress"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "ledger_seq": {
+            "type": "null"
+          },
+          "ledger_hash": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "ledger_seq": {
+            "type": "integer"
+          },
+          "ledger_hash": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/run_started"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agent.started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/agent_only"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agent.progress"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/agent_progress"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "scout.detection_done"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/scout_detection_done"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "scout.correction"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/scout_correction"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "grid.ranges_ready"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/grid_ranges_ready"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "facts.recorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/facts_recorded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tactician.claim"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/claim"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "critic.objection"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/critic_objection"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "verifier.vote"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/verifier_vote"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "gate.verdict"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/verdict"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "plan.reviewed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/plan_reviewed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ledger.appended"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ledger_appended"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "receipt.ready"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/receipt"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ledger.verify"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ledger_verify"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agent.done"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/agent_done"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.error"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/run_error"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.finished"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/run_finished"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "human.approval"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/human_approval"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "pipeline.stage"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/pipeline_stage"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agent.message"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/agent_message"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agent.tool"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/agent_tool"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "scout.tracks"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/scout_tracks"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "strategy.candidates"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/strategy_candidates"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "strategy.decision"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/strategy_decision"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "simulation.result"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/simulation_result"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "outcome.recorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/outcome_recorded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "trap.zones"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/trap_zones"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "timing.plan"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/timing_plan"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "strategy.critique"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/strategy_critique"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "agent_key": {
+      "enum": [
+        "scout",
+        "tactician",
+        "critic",
+        "reviewer",
+        "ledger",
+        "trapper",
+        "timing"
+      ]
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "tile": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 43
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "tile_list": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tile"
+      }
+    },
+    "fact_id": {
+      "type": "string",
+      "pattern": "^[FBTR]-[0-9]{3,}$",
+      "description": "F- account, B- base map, T- timers, R- rules (guide data shapes)"
+    },
+    "claim_id": {
+      "type": "string",
+      "pattern": "^C-[0-9]{3,}$"
+    },
+    "run_started": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input_hash",
+        "rules_version",
+        "mode"
+      ],
+      "properties": {
+        "input_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "rules_version": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "live",
+            "replay",
+            "dev_fixture"
+          ],
+          "description": "dev_fixture is only ever produced by files in fixtures/dev; the backend never emits it."
+        }
+      }
+    },
+    "agent_only": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent"
+      ],
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/agent_key"
+        }
+      }
+    },
+    "agent_progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent",
+        "stage"
+      ],
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/agent_key"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "fact_detection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "cls",
+        "tile",
+        "size",
+        "conf",
+        "status"
+      ],
+      "properties": {
+        "fact_id": {
+          "$ref": "#/$defs/fact_id"
+        },
+        "cls": {
+          "type": "string",
+          "minLength": 1
+        },
+        "level": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "tile": {
+          "$ref": "#/$defs/tile"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "conf": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "status": {
+          "enum": [
+            "accepted",
+            "confirm",
+            "unknown"
+          ]
+        },
+        "box_px": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "scout_detection_done": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "facts",
+        "image_hash",
+        "model",
+        "hidden_count",
+        "grid_fit",
+        "count_warnings"
+      ],
+      "properties": {
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact_detection"
+          }
+        },
+        "image_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "model": {
+          "type": "string",
+          "description": "detector name + weights hash, so a fixture can never pass as a real detection"
+        },
+        "hidden_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "detections below 0.40, not placed but counted"
+        },
+        "grid_fit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "method"
+          ],
+          "properties": {
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "method": {
+              "enum": [
+                "auto_ransac",
+                "two_tap"
+              ]
+            }
+          }
+        },
+        "count_warnings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cls",
+              "detected",
+              "expected_max"
+            ],
+            "properties": {
+              "cls": {
+                "type": "string"
+              },
+              "detected": {
+                "type": "integer"
+              },
+              "expected_max": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "scout_correction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "new_cls",
+        "new_status"
+      ],
+      "properties": {
+        "fact_id": {
+          "$ref": "#/$defs/fact_id"
+        },
+        "new_cls": {
+          "type": "string"
+        },
+        "new_status": {
+          "enum": [
+            "accepted",
+            "confirm",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "grid_ranges_ready": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rings"
+      ],
+      "properties": {
+        "rings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fact_id",
+              "radius_tiles",
+              "rule_id"
+            ],
+            "properties": {
+              "fact_id": {
+                "$ref": "#/$defs/fact_id"
+              },
+              "radius_tiles": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "min_radius_tiles": {
+                "type": "number",
+                "minimum": 0
+              },
+              "rule_id": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "facts_recorded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "kinds"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "agent",
+        "template",
+        "args",
+        "cites",
+        "text"
+      ],
+      "properties": {
+        "claim_id": {
+          "$ref": "#/$defs/claim_id"
+        },
+        "template": {
+          "enum": [
+            "count",
+            "level",
+            "entry_exposure",
+            "path_crosses",
+            "rule_allows",
+            "hidden_risk",
+            "opinion"
+          ]
+        },
+        "args": {
+          "type": "object"
+        },
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "text": {
+          "type": "string"
+        },
+        "path_tiles": {
+          "$ref": "#/$defs/tile_list"
+        },
+        "agent": {
+          "enum": [
+            "scout",
+            "tactician",
+            "critic"
+          ]
+        },
+        "revision_of": {
+          "$ref": "#/$defs/claim_id"
+        }
+      }
+    },
+    "critic_objection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "kind",
+        "reason",
+        "approximate"
+      ],
+      "properties": {
+        "claim_id": {
+          "$ref": "#/$defs/claim_id"
+        },
+        "kind": {
+          "enum": [
+            "rule_check",
+            "path_trace"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "approximate": {
+          "type": "boolean"
+        },
+        "trace_tiles": {
+          "$ref": "#/$defs/tile_list"
+        },
+        "defenses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact_id"
+          }
+        },
+        "exposure_tiles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rule_id": {
+          "type": "string"
+        }
+      }
+    },
+    "verifier_vote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "vote",
+        "provider",
+        "model"
+      ],
+      "properties": {
+        "claim_id": {
+          "$ref": "#/$defs/claim_id"
+        },
+        "vote": {
+          "enum": [
+            "supported",
+            "not_supported",
+            "cant_tell"
+          ]
+        },
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "result",
+        "template_expr",
+        "recomputed",
+        "code_check",
+        "reason",
+        "checked_facts"
+      ],
+      "properties": {
+        "claim_id": {
+          "$ref": "#/$defs/claim_id"
+        },
+        "result": {
+          "enum": [
+            "accepted",
+            "struck",
+            "disputed"
+          ]
+        },
+        "recomputed": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "the conclusion recomputed by code, e.g. count(air_defense, bottom) = 0; null for opinion"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "checked_facts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "template_expr": {
+          "type": "string",
+          "description": "e.g. count(air_defense, bottom) = 3"
+        },
+        "code_check": {
+          "enum": [
+            "agree",
+            "disagree",
+            "not_checkable",
+            "contested",
+            "stale"
+          ]
+        },
+        "verifier_vote": {
+          "enum": [
+            "supported",
+            "not_supported",
+            "cant_tell"
+          ]
+        },
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "REJECTED",
+            "NEEDS_REVIEW",
+            "INSUFFICIENT_EVIDENCE"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "plan_reviewed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted",
+        "struck",
+        "disputed",
+        "plan_hash"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "struck": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "disputed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plan_hash": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "ledger_appended": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seq",
+        "kind",
+        "hash",
+        "prev_hash"
+      ],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "enum": [
+            "fact",
+            "claim",
+            "verdict",
+            "receipt",
+            "correction",
+            "claim_flip",
+            "run",
+            "rules_load",
+            "image",
+            "objection",
+            "vote",
+            "plan",
+            "ranges",
+            "verify",
+            "approval",
+            "stage",
+            "message",
+            "tool",
+            "tracks",
+            "strategy",
+            "simulation",
+            "outcome",
+            "decision",
+            "world",
+            "profile"
+          ]
+        },
+        "hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "prev_hash": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receipt_hash",
+        "fact_hashes",
+        "verdict_hashes",
+        "rules_hash"
+      ],
+      "properties": {
+        "receipt_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "fact_hashes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hash"
+          }
+        },
+        "verdict_hashes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hash"
+          }
+        },
+        "rules_hash": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "ledger_verify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "checked"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "checked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "broken_at": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "agent_done": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent",
+        "outputs"
+      ],
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/agent_key"
+        },
+        "outputs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "run_error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent",
+        "message"
+      ],
+      "properties": {
+        "agent": {
+          "enum": [
+            "scout",
+            "tactician",
+            "critic",
+            "reviewer",
+            "ledger",
+            "trapper",
+            "timing",
+            "system"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "run_finished": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "duration_ms",
+        "receipt_hash"
+      ],
+      "properties": {
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "receipt_hash": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hash"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "human_approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision",
+        "receipt_hash",
+        "accepted",
+        "struck",
+        "disputed"
+      ],
+      "description": "the person's final decision on a reviewed plan, made after seeing the evidence; recorded in the ledger",
+      "properties": {
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "receipt_hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "accepted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "struck": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "disputed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "pipeline_stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "name",
+        "status",
+        "detail"
+      ],
+      "properties": {
+        "stage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "name": {
+          "enum": [
+            "perception",
+            "state_reconstruction",
+            "knowledge_retrieval",
+            "agent_analysis",
+            "strategy_generation",
+            "agent_debate",
+            "decision_verification",
+            "simulation",
+            "outcome_evaluation",
+            "improvement"
+          ]
+        },
+        "status": {
+          "enum": [
+            "done",
+            "skipped",
+            "failed"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "agent": {
+          "enum": [
+            "scout",
+            "tactician",
+            "critic",
+            "reviewer",
+            "ledger",
+            "trapper",
+            "timing",
+            "system",
+            "user"
+          ]
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    },
+    "agent_message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "kind",
+        "text"
+      ],
+      "properties": {
+        "from": {
+          "enum": [
+            "scout",
+            "tactician",
+            "critic",
+            "reviewer",
+            "ledger",
+            "trapper",
+            "timing",
+            "system",
+            "user"
+          ]
+        },
+        "to": {
+          "anyOf": [
+            {
+              "enum": [
+                "scout",
+                "tactician",
+                "critic",
+                "reviewer",
+                "ledger",
+                "trapper",
+                "timing",
+                "system",
+                "user"
+              ]
+            },
+            {
+              "const": "all"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "task",
+            "observation",
+            "proposal",
+            "challenge",
+            "revision",
+            "approval",
+            "rejection"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "agent_tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent",
+        "tool",
+        "ok",
+        "ms",
+        "summary"
+      ],
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/agent_key"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "scout_tracks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "frames",
+        "summary",
+        "tracks"
+      ],
+      "properties": {
+        "method": {
+          "type": "string"
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "summary": {
+          "type": "object",
+          "required": [
+            "visible",
+            "inferred",
+            "uncertain",
+            "unidentified"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "visible": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inferred": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "uncertain": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unidentified": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "track_id",
+              "cls",
+              "status"
+            ],
+            "properties": {
+              "track_id": {
+                "type": "string"
+              },
+              "cls": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "visible",
+                  "inferred",
+                  "uncertain",
+                  "unidentified"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "strategy_candidates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "note",
+        "mapping",
+        "candidates",
+        "model"
+      ],
+      "properties": {
+        "note": {
+          "type": "string"
+        },
+        "mapping": {
+          "type": "object"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "rank",
+              "style",
+              "side",
+              "predicted_pct"
+            ],
+            "properties": {
+              "rank": {
+                "type": "integer"
+              },
+              "style": {
+                "enum": [
+                  "ground",
+                  "air"
+                ]
+              },
+              "side": {
+                "enum": [
+                  "north",
+                  "east",
+                  "south",
+                  "west"
+                ]
+              },
+              "predicted_pct": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "model": {
+          "type": "object"
+        }
+      }
+    },
+    "strategy_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "style",
+        "side",
+        "predicted_pct",
+        "result",
+        "reason",
+        "checks"
+      ],
+      "properties": {
+        "style": {
+          "enum": [
+            "ground",
+            "air"
+          ]
+        },
+        "side": {
+          "enum": [
+            "north",
+            "east",
+            "south",
+            "west"
+          ]
+        },
+        "predicted_pct": {
+          "type": "number"
+        },
+        "result": {
+          "enum": [
+            "approved",
+            "rejected"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "object"
+        }
+      }
+    },
+    "simulation_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "style",
+        "side",
+        "stars",
+        "pct",
+        "time_s",
+        "note"
+      ],
+      "properties": {
+        "style": {
+          "enum": [
+            "ground",
+            "air"
+          ]
+        },
+        "side": {
+          "enum": [
+            "north",
+            "east",
+            "south",
+            "west"
+          ]
+        },
+        "stars": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "time_s": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "outcome_recorded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "predicted_pct",
+        "actual_pct",
+        "abs_error",
+        "model"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "simulation",
+            "reported"
+          ]
+        },
+        "predicted_pct": {
+          "type": "number"
+        },
+        "actual_pct": {
+          "type": "number"
+        },
+        "actual_stars": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "abs_error": {
+          "type": "number"
+        },
+        "model": {
+          "type": "object"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "trap_zones": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "zones",
+        "evidence_level",
+        "method",
+        "note"
+      ],
+      "properties": {
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "tile",
+              "score",
+              "level",
+              "status",
+              "evidence",
+              "reasons"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "tile": {
+                "$ref": "#/$defs/tile"
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "level": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "status": {
+                "const": "inferred"
+              },
+              "evidence": {
+                "type": "array"
+              },
+              "reasons": {
+                "type": "array"
+              }
+            }
+          }
+        },
+        "evidence_level": {
+          "enum": [
+            "heuristic",
+            "insufficient"
+          ]
+        },
+        "method": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "timing_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "phases",
+        "events",
+        "duration_s",
+        "note",
+        "blueprint"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "phases": {
+          "type": "array"
+        },
+        "events": {
+          "type": "array"
+        },
+        "duration_s": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string"
+        },
+        "blueprint": {
+          "type": "object"
+        }
+      }
+    },
+    "strategy_critique": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "style",
+        "side",
+        "risks",
+        "action"
+      ],
+      "properties": {
+        "style": {
+          "type": "string"
+        },
+        "side": {
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "keep",
+            "revised"
+          ]
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "severity",
+              "reason",
+              "recommendation",
+              "evidence"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "weak_entry",
+                  "funnel_failure",
+                  "concentration",
+                  "trap_overlap",
+                  "unsupported"
+                ]
+              },
+              "severity": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "recommendation": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "array"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

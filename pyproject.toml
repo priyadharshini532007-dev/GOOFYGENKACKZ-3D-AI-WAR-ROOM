@@ -1,0 +1,4 @@
+# pyproject.toml - pytest settings. Lint settings live in ruff.toml.
+[tool.pytest.ini_options]
+testpaths = ["tests_py"]
+addopts = "-q"
